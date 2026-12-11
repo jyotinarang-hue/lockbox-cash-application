@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: windows-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[test]"
+      - name: Unit and control tests
+        run: python -m pytest
+      - name: 21-scenario evaluation
+        run: python -m agent --eval
+      - name: Simulated day through the service
+        run: python -m lockbox_service --simulate
+      - name: Test pack is reproducible from the generator
+        if: runner.os == 'Linux'
+        run: |
+          python tools/generate.py
+          git diff --exit-code -- data scenarios mockups

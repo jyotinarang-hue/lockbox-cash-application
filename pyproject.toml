@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lockbox-cash-application"
+version = "0.1.0"
+description = "AI-assisted cash application for lockbox, ACH, wire and remittance data posting to SAP: a reference implementation on synthetic data."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Jyoti Narang" }]
+requires-python = ">=3.10"
+dependencies = []          # standard library only; runs offline
+keywords = ["sap", "s4hana", "cash-application", "lockbox", "bai2", "camt054", "edi-820", "accounts-receivable", "treasury", "ai-agent"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Office/Business :: Financial :: Accounting",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+lockbox-agent = "agent.__main__:main"
+lockbox-service = "lockbox_service.__main__:main"
+
+[project.urls]
+Documentation = "https://github.com/jyotinarang-hue/lockbox-cash-application#readme"
+Source = "https://github.com/jyotinarang-hue/lockbox-cash-application"
+Issues = "https://github.com/jyotinarang-hue/lockbox-cash-application/issues"
+
+[tool.setuptools]
+packages = ["agent", "lockbox_service"]
+
+[tool.setuptools.package-data]
+lockbox_service = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

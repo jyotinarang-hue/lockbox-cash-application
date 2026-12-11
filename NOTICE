@@ -1,0 +1,11 @@
+Lockbox Cash Application: AI-assisted cash application reference implementation
+Copyright 2026 Jyoti Narang
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+All companies, people, account numbers, invoices and tax IDs in the test data
+are fictional. Ridgeline Farms and its customers do not exist; any resemblance
+to a real organization is unintended. Bank routing numbers are public ABA
+numbers used only as placeholders. SAP, S/4HANA and other product names are
+trademarks of their owners and are used only to describe compatibility. This
+project is not affiliated with or endorsed by SAP SE or any bank.

@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software or its scenario pack, please cite it as below."
+type: software
+title: "Lockbox Cash Application: an AI-assisted cash application engine for lockbox, ACH, wire and remittance data posting to SAP"
+abstract: >-
+  A reference implementation of AI-assisted cash application for SAP receivables.
+  It reads BAI2, BAI lockbox, ISO 20022 camt.054, EDI 820, email and supplier-portal
+  remittances, decides who paid and what for with two separate confidence scores,
+  and chooses auto-post, suggest, post on account or exception under hard-coded
+  controls. It ships with a 21-scenario synthetic test pack, an evaluation harness,
+  and a service that simulates a processing day against a mock SAP.
+authors:
+  - family-names: Narang
+    given-names: Jyoti
+version: 0.1.0
+date-released: "2026-12-11"
+license: Apache-2.0
+repository-code: "https://github.com/jyotinarang-hue/lockbox-cash-application"
+keywords:
+  - SAP S/4HANA
+  - cash application
+  - lockbox
+  - accounts receivable
+  - BAI2
+  - camt.054
+  - EDI 820
+  - treasury
+  - AI agent

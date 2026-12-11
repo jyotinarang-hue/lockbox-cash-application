@@ -1,0 +1,3 @@
+TOL_GROUP,DESCRIPTION,MAX_WRITE_OFF_USD,MAX_PCT,REASON_CODE
+ZBNK,Bank charges deducted on incoming wires,50.00,0.50,201
+ZSML,Small unexplained differences,10.00,0.10,299

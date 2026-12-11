@@ -1,0 +1,8 @@
+KUNNR,CHANNEL,SENDER,VERIFIED_ON,NOTE
+100892,email,baysidegrocers.example,2025-03-11,ap-remit@ only
+100720,email,keystonefoods.example,2025-03-11,vendorpay@ only
+100560,email,harborgrill.example,2025-03-11,
+100820,email,valleyfoods.example,2025-07-28,
+100410,edi820,NORTHFIELDMKT,2025-02-12,Northfield remits by EDI 820 only; no email remittance expected
+100560,edi820,APEXPAY,2025-11-21,third-party payer for Harbor Grill
+100810,portal,valleyfresh supplier portal,2025-03-29,export by payment number

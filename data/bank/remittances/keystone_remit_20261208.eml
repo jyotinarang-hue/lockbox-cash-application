@@ -1,0 +1,14 @@
+From: Keystone Vendor Payments <vendorpay@keystonefoods.example>
+To: ar-remittance@ridgelinefarms.example
+Date: Tue, 8 Dec 2026 11:05:44 -0500
+Subject: Payment notification - Keystone Foodservice
+Content-Type: text/plain; charset=utf-8
+
+Keystone Foodservice - Vendor Payment Notification
+Vendor: RIDGELINE FARMS INC (Vendor # 66120)
+Payment method: ACH   Settlement date: 12/08/2026   Amount: 45,000.00 USD
+
+Invoice     Inv Date     Invoice Amt    Amount Paid   Comment
+90045010    11/09/2026   15,000.00      15,000.00
+90045011    11/11/2026   22,500.00      22,500.00
+90045012    11/13/2026   18,000.00       7,500.00     PARTIAL - BALANCE TO FOLLOW

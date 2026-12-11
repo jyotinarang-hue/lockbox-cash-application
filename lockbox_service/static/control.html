@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockbox Control Room</title>
+<style>
+:root{
+  --bg:#f6f5f1;--panel:#ffffff;--panel2:#faf9f6;--line:#e4e2da;--line2:#d3d0c5;
+  --ink:#1f1e1b;--ink2:#5c5a53;--ink3:#8b897f;
+  --accent:#3c5bd8;--accent-bg:#eef1fd;
+  --ok:#2f7a3d;--ok-bg:#e8f3e6;--std:#3d6f6a;--std-bg:#e5f1ef;
+  --warn:#94620a;--warn-bg:#fbf0d9;--info:#2a5d9c;--info-bg:#e5eefa;
+  --bad:#a93a32;--bad-bg:#fbe9e7;--mute:#6b6a64;--mute-bg:#eeede8;
+  --radius:10px;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171716;--panel:#1f1f1d;--panel2:#242422;--line:#33332f;--line2:#45443f;
+  --ink:#ecebe6;--ink2:#b3b1a8;--ink3:#86847c;--accent:#8ea4ff;--accent-bg:#252c49;
+  --ok:#8fd19a;--ok-bg:#1f3323;--std:#8cc9c1;--std-bg:#1c3230;--warn:#f0c46e;--warn-bg:#3a2e14;
+  --info:#93bdf2;--info-bg:#1b2b40;--bad:#f09a90;--bad-bg:#3d1f1c;--mute:#aaa89f;--mute-bg:#2c2c29;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+button{font:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px}
+button:hover{border-color:var(--ink3)} button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.small{padding:3px 9px;font-size:12.5px} button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:8px;padding:5px 8px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:600;font-size:15px} .brand small{display:block;font-weight:400;color:var(--ink3);font-size:12px}
+.clock{margin:0 auto;text-align:center} .clock b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.clock span{display:block;font-size:12px;color:var(--ink3)}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;padding:14px 20px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.kpi .n{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums} .kpi .l{font-size:12px;color:var(--ink2)} .kpi .a{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.kpi.std .n{color:var(--std)} .kpi.ok .n{color:var(--ok)} .kpi.warn .n{color:var(--warn)} .kpi.info .n{color:var(--info)} .kpi.bad .n{color:var(--bad)}
+main{display:grid;grid-template-columns:300px minmax(0,1fr) minmax(0,1.3fr);gap:14px;padding:14px 20px 30px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
+.panel>h2{font-size:13px;font-weight:600;margin:0;padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.panel>h2 .hint{font-weight:400;color:var(--ink3);margin-left:auto;font-size:12px}
+.iface{border-bottom:1px solid var(--line);padding:11px 14px} .iface:last-child{border-bottom:0}
+.iface.drag{background:var(--accent-bg)}
+.iface h3{margin:0;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.iface .rw{font-size:12px;color:var(--ink3);margin:2px 0 6px} .iface .path{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow:0 0 0 3px var(--ok-bg)}
+.sched{display:grid;grid-template-columns:46px 1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:12.5px}
+.sched .t{font-variant-numeric:tabular-nums;color:var(--ink2)} .sched .lab{min-width:0}
+.sched .lab a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--ink3)} .sched .done{color:var(--ink3)}
+.sched .done a{color:var(--ink3)}
+.up{margin-top:8px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink3)}
+.feed{max-height:calc(100vh - 230px);overflow:auto}
+.ev{display:grid;grid-template-columns:44px 74px 1fr;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12.8px}
+.ev.new{animation:flash 2.2s ease-out} @keyframes flash{from{background:var(--accent-bg)}to{background:transparent}}
+.ev .t{color:var(--ink3);font-variant-numeric:tabular-nums} .ev.link{cursor:pointer} .ev.link:hover{background:var(--panel2)}
+.actor{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;text-align:center;align-self:start;background:var(--mute-bg);color:var(--mute)}
+.actor.Bank,.actor.EDI,.actor.Mailbox,.actor.Portal{background:var(--info-bg);color:var(--info)}
+.actor.SAP{background:var(--std-bg);color:var(--std)} .actor.Agent{background:var(--accent-bg);color:var(--accent)}
+.actor.You{background:var(--warn-bg);color:var(--warn)}
+.ev.security .msg{color:var(--bad)}
+.tabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:6px 10px;border-radius:7px;color:var(--ink2)} .tabs button.on{background:var(--mute-bg);color:var(--ink);font-weight:600}
+.tabs .c{font-size:11px;color:var(--ink3);margin-left:3px}
+#view{max-height:calc(100vh - 230px);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{text-align:left;font-weight:600;color:var(--ink3);font-size:11.5px;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.row{cursor:pointer} tr.row:hover td{background:var(--panel2)} tr.sel td{background:var(--accent-bg)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.s-cleared_standard{background:var(--std-bg);color:var(--std)} .s-posted_agent,.s-posted_approved{background:var(--ok-bg);color:var(--ok)}
+.s-awaiting_approval{background:var(--warn-bg);color:var(--warn)} .s-on_account{background:var(--info-bg);color:var(--info)}
+.s-exception{background:var(--bad-bg);color:var(--bad)} .s-manual,.s-new{background:var(--mute-bg);color:var(--mute)}
+.scn{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.sub{color:var(--ink3);font-size:11.8px}
+.empty{padding:26px 14px;color:var(--ink3);text-align:center;font-size:13px}
+.req{padding:10px 14px;border-bottom:1px solid var(--line);font-size:12.8px}
+.req .h{display:flex;gap:8px;align-items:center;margin-bottom:3px} .req .h b{font-weight:600}
+.req .d{color:var(--ink2)} .req .btns{margin-top:6px;display:flex;gap:6px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 30px rgba(0,0,0,.12);transform:translateX(105%);transition:transform .2s;z-index:20;display:flex;flex-direction:column}
+#drawer.open{transform:none}
+#drawer .top{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+#drawer .body{padding:6px 18px 30px;overflow:auto}
+#drawer h4{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);margin:18px 0 8px;font-weight:600}
+.expl{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.bars{display:grid;grid-template-columns:110px 1fr 44px;gap:6px 10px;align-items:center;font-size:12.5px}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--mute-bg)} .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink2)}
+.journey{border-left:2px solid var(--line2);margin-left:6px;padding-left:14px}
+.journey div{position:relative;margin-bottom:10px;font-size:12.8px} .journey div:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--line2)}
+.journey .t{color:var(--ink3);font-variant-numeric:tabular-nums;margin-right:6px}
+pre{font-family:var(--mono);font-size:11.5px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;white-space:pre;margin:0}
+details summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+#modal.open{display:flex} #modal .box{background:var(--panel);border-radius:12px;max-width:900px;width:100%;max-height:85vh;display:flex;flex-direction:column}
+#modal .box .top{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center} #modal pre{border:0;border-radius:0;max-height:70vh}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;display:none;z-index:40}
+.x{margin-left:auto;border:0;background:none;font-size:20px;line-height:1;color:var(--ink3);padding:2px 6px}
+#flow{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:25;padding:24px;overflow:auto}
+#flow.open{display:flex}
+#flow .box{background:var(--panel);border-radius:14px;width:min(1500px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#flow .top{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#flow .top .ttl{font-size:16px;font-weight:600} #flow .top .ttl small{display:block;font-weight:400;color:var(--ink3);font-size:12.5px}
+#flow .body{padding:16px 18px 22px}
+.plain{background:var(--accent-bg);border-radius:10px;padding:10px 14px;font-size:14.5px;margin-bottom:16px}
+.pipe{display:grid;grid-template-columns:1fr 22px 1fr 22px 1.15fr 22px 1fr 22px 1fr 22px 1.1fr;align-items:stretch;gap:0}
+.pipe .col{display:flex;flex-direction:column;gap:10px}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:18px}
+.stage{border:1.5px dashed var(--line2);border-radius:10px;padding:10px 11px;background:var(--panel2);opacity:.55;flex:1;min-height:120px}
+.stage.on{opacity:1;border-style:solid;border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--accent-bg)}
+.stage.bad{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-bg)}
+.stage h5{margin:0;font-size:13px} .stage .what{font-size:11.5px;color:var(--ink3);margin:2px 0 6px}
+.stage .tag{display:inline-block;font-size:10.5px;border-radius:5px;padding:0 5px;background:var(--mute-bg);color:var(--mute);margin-left:4px;font-weight:600;vertical-align:1px}
+.stage ul{margin:0;padding-left:16px;font-size:12.5px} .stage li{margin-bottom:3px}
+.stage .idle{font-size:12px;color:var(--ink3);font-style:italic}
+.steps{margin:18px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 64px 74px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.8px;counter-increment:s}
+.steps li:before{content:counter(s);font-weight:600;color:var(--accent);text-align:right}
+.steps li.link{cursor:pointer} .steps li.link:hover{background:var(--panel2)}
+.invsum{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.8px;flex-wrap:wrap}
+.invsum b{font-size:14px}
+tr.mine td{background:var(--warn-bg)}
+@media (max-width:1100px){.pipe{grid-template-columns:1fr}.arrow{transform:rotate(90deg);height:22px}}
+@media (max-width:1200px){main{grid-template-columns:1fr 1fr}.ifaces{grid-column:1/-1}.kpis{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:760px){main{grid-template-columns:1fr;padding:12px}.kpis{grid-template-columns:repeat(2,1fr);padding:12px 12px 0}header{padding:10px 12px}.clock{margin:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Cash application agent<small>Ridgeline Farms (fictional) · lockbox control room · simulation</small></div>
+  <div class="clock"><b id="clock">–</b><span id="clockSub">company time (US Central)</span></div>
+  <div class="controls">
+    <button class="primary" id="btnNext" title="Move the clock to the next scheduled file and deliver it">Next delivery ▸</button>
+    <button id="btnPlay">▶ Play the day</button>
+    <select id="speed" title="Seconds between deliveries while playing"><option value="1.2">fast</option><option value="2.5" selected>normal</option><option value="5">slow</option></select>
+    <input type="datetime-local" id="goTo" title="Move the clock to this time; scheduled files on the way arrive at their times">
+    <button id="btnGo">Go to time</button>
+    <button id="btnReset" title="Start the day again">Reset</button>
+    <button id="btnFlow" title="Show step by step what the last click set off">Flow of last click</button>
+  </div>
+</header>
+
+<section class="kpis" id="kpis"></section>
+
+<main>
+  <section class="panel ifaces">
+    <h2>Interfaces <span class="hint">push a file, or drop one on a card</span></h2>
+    <div id="ifaces"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Activity <span class="hint">newest first · every line is in the audit log</span></h2>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+  </section>
+</main>
+
+<aside id="drawer"><div class="top" id="dTop"></div><div class="body" id="dBody"></div></aside>
+<div id="modal"><div class="box"><div class="top"><b id="mTitle"></b><button class="x" onclick="closeModal()">×</button></div><pre id="mBody"></pre></div></div>
+<div id="flow"><div class="box"><div class="top" id="fTop"></div><div class="body" id="fBody"></div></div></div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = v => Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STATUS = {cleared_standard:"Cleared by SAP", posted_agent:"Posted by agent", posted_approved:"Posted after approval",
+  awaiting_approval:"Awaiting approval", on_account:"On account", exception:"Needs a person", manual:"With a person", new:"New"};
+const ACTION = {AUTO_POST:"Auto-post", SUGGEST:"Suggest", POST_ON_ACCOUNT:"On account", EXCEPTION:"Exception"};
+const REQ = {security_review:"Security review", dispute_case:"Dispute case", master_data_change_request:"Master-data change request",
+  alias_proposal:"Alias proposal", bank_inquiry:"Bank inquiry", watch:"Watching for remittance"};
+let S = null, last = "", tab = "worklist", selected = null, seenSeq = 0, invView = "open", flowIdx = null;
+
+function D0(){ return S && S.plan.length ? S.plan[0].at.slice(8,10) : ""; }
+function hm(iso){ return iso ? iso.slice(11,16) : ""; }
+function day(iso){ const d = new Date(iso+":00"); return d.toLocaleDateString("en-US",{weekday:"short",day:"numeric",month:"short"}); }
+
+async function api(path, body){
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+  const j = await r.json();
+  if(!r.ok){ toast(j.error || "Something went wrong"); }
+  await refresh(true);
+  return j;
+}
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",3500); }
+
+async function refresh(force){
+  try{
+    const r = await fetch("/api/state"); const txt = await r.text();
+    if(!force && txt === last) return;
+    last = txt; S = JSON.parse(txt); render();
+  }catch(e){ $("clockSub").textContent = "service not reachable – is python -m lockbox_service running?"; }
+}
+
+function render(){
+  const d = new Date(S.clock+":00");
+  $("clock").textContent = d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}) + " · " + hm(S.clock);
+  $("clockSub").textContent = "company time (US Central)" + (S.playing ? " · playing" : "");
+  $("btnPlay").textContent = S.playing ? "❚❚ Pause" : "▶ Play the day";
+  const pending = S.plan.filter(p=>!p.delivered);
+  $("btnNext").disabled = !pending.length;
+  $("goTo").min = S.clock;
+  if(!$("goTo").value || $("goTo").value < S.clock) $("goTo").value = S.clock;
+  renderKpis(); renderIfaces(); renderFeed(); renderTabs(); renderView();
+  if(selected) renderDrawer(selected);
+  if(flowIdx!=null){ if(flowIdx>S.steps.length-1) flowIdx=S.steps.length-1; renderFlow(); }
+  $("btnFlow").disabled = S.steps.length<2;
+}
+
+function renderKpis(){
+  const k = s => S.kpi[s] || {count:0, amount:"0"};
+  const sum = (...ss) => ss.reduce((a,s)=>({count:a.count+k(s).count, amount:a.amount+Number(k(s).amount)}),{count:0,amount:0});
+  const all = S.receipts.length, amt = S.receipts.reduce((a,r)=>a+Number(r.amount),0);
+  const auto = sum("cleared_standard","posted_agent");
+  const rate = all ? Math.round(100*auto.count/all) : 0;
+  const cards = [
+    ["", "Receipts in", all, amt],
+    ["std", "Cleared by SAP standard", k("cleared_standard").count, k("cleared_standard").amount],
+    ["ok", "Posted by the agent", k("posted_agent").count, k("posted_agent").amount],
+    ["warn", "Awaiting your approval", k("awaiting_approval").count, k("awaiting_approval").amount],
+    ["info", "On account, waiting", k("on_account").count, k("on_account").amount],
+    ["bad", "Need a person", k("exception").count, k("exception").amount],
+    ["", "Cleared with no one touching it", rate+"%", auto.amount, true],
+  ];
+  $("kpis").innerHTML = cards.map(([c,l,n,a,isRate])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div><div class="a">${isRate? "": "$"}${isRate? (all? "of receipts so far":"no receipts yet") : money(a)}</div></div>`).join("");
+}
+
+function renderIfaces(){
+  $("ifaces").innerHTML = S.interfaces.map(i=>{
+    const rows = S.plan.filter(p=>p.interface===i.key).map(p=>`
+      <div class="t">${p.at.slice(8,10)!==D0() ? day(p.at).split(",")[0]+"<br>" : ""}${hm(p.at)}</div>
+      <div class="lab ${p.delivered?"done":""}"><a href="#" onclick="viewFile('${p.path}');return false" title="${esc(p.file)}">${esc(p.label)}</a>${p.delivered?`<div class="sub">arrived ${p.delivered.slice(8,10)!==p.at.slice(8,10)?day(p.delivered)+" ":""}${hm(p.delivered)}</div>`:""}</div>
+      <div>${p.delivered?'<span class="sub">✓</span>':`<button class="small" onclick="api('/api/push',{id:'${p.id}'})" title="Deliver now, at the current clock time">Push now</button>`}</div>`).join("");
+    const manual = i.processed.filter(f=>!S.plan.some(p=>p.delivered && f.name.endsWith("_"+p.file)));
+    const extra = manual.length ? `<div class="sub" style="margin-top:6px">Also received: ${manual.map(f=>`<a href="#" onclick="viewFile('${f.path}');return false">${esc(f.name.split("_").slice(1).join("_"))}</a>`).join(", ")}</div>` : "";
+    return `<div class="iface" data-key="${i.key}">
+      <h3><span class="dot"></span>${esc(i.name)}</h3>
+      <div class="rw">${esc(i.real_world)}</div>
+      <div class="path" title="Drop a file into this folder in Explorer and the service picks it up">${esc(i.path)}</div>
+      <div class="sched">${rows}</div>${extra}
+      <div class="up"><label><button class="small" onclick="this.nextElementSibling.click()">Upload a file…</button><input type="file" hidden accept="${i.accepts.join(",")}" onchange="upload('${i.key}', this.files[0]); this.value=''"></label> ${i.accepts.join(" ")}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".iface").forEach(el=>{
+    el.ondragover = e=>{e.preventDefault(); el.classList.add("drag");};
+    el.ondragleave = ()=>el.classList.remove("drag");
+    el.ondrop = e=>{e.preventDefault(); el.classList.remove("drag"); const f=e.dataTransfer.files[0]; if(f) upload(el.dataset.key, f);};
+  });
+}
+
+function upload(key, f){
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => api("/api/upload", {interface:key, filename:f.name, content:rd.result.split(",")[1]});
+  rd.readAsDataURL(f);
+}
+
+function renderFeed(){
+  const evs = S.events.slice().reverse();
+  const maxSeq = evs.length ? evs[0].seq : 0;
+  $("feed").innerHTML = evs.map(e=>`<div class="ev ${e.kind} ${e.receipt?"link":""} ${e.seq>seenSeq && seenSeq?"new":""}" ${e.receipt?`onclick="openReceipt('${e.receipt}')"`:""}>
+      <div class="t">${e.at.slice(8,10)!==D0()?day(e.at).split(",")[0]+" ":""}${hm(e.at)}</div><div class="actor ${e.actor}">${e.actor}</div><div class="msg">${esc(e.text)}</div></div>`).join("");
+  seenSeq = maxSeq;
+}
+
+function counts(){
+  const r = S.receipts;
+  return {
+    worklist: r.filter(x=>["awaiting_approval","exception"].includes(x.status)).length,
+    all: r.length,
+    requests: S.requests.filter(q=>q.status==="open").length,
+    inbox: S.remittances.length,
+    sap: S.documents.length,
+    invoices: S.invoices.open.filter(i=>i.blart!=="DZ").length,
+  };
+}
+function renderTabs(){
+  const c = counts();
+  const t = [["worklist","Worklist"],["all","All receipts"],["requests","Requests"],["inbox","Remittance inbox"],["invoices","Open invoices"],["sap","SAP documents"]];
+  $("tabs").innerHTML = t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';renderTabs();renderView()">${l}<span class="c">${c[k]}</span></button>`).join("");
+}
+
+function receiptRows(list){
+  if(!list.length) return `<div class="empty">Nothing here yet. Push a bank file to start the day.</div>`;
+  return `<table><thead><tr><th>Receipt</th><th>Payer</th><th class="num">Amount</th><th>Status</th><th class="num">Who</th><th class="num">What</th></tr></thead><tbody>${
+    list.map(r=>{const d=r.decision||{};return `<tr class="row ${selected===r.ref?"sel":""}" onclick="openReceipt('${r.ref}')">
+      <td><div>${esc(r.ref)}</div><div class="scn">${r.scenario||"clean"} · ${esc(r.channel.toLowerCase().replace("_"," "))}</div></td>
+      <td><div>${esc(r.payer)}</div><div class="sub">${esc(r.customer||"")}</div></td>
+      <td class="num">${money(r.amount)}</td>
+      <td><span class="pill s-${r.status}">${STATUS[r.status]}</span></td>
+      <td class="num">${d.customer_confidence!=null?d.customer_confidence.toFixed(2):"–"}</td>
+      <td class="num">${d.application_confidence!=null?d.application_confidence.toFixed(2):"–"}</td></tr>`;}).join("")}</tbody></table>`;
+}
+
+function renderView(){
+  const v = $("view");
+  if(tab==="worklist"){
+    const list = S.receipts.filter(x=>["awaiting_approval","exception"].includes(x.status));
+    v.innerHTML = list.length ? receiptRows(list) : `<div class="empty">${S.receipts.length ? "The worklist is clear." : "Nothing here yet. Press <b>Next delivery</b> or <b>Play the day</b>."}</div>`;
+  } else if(tab==="all"){
+    v.innerHTML = receiptRows(S.receipts);
+  } else if(tab==="requests"){
+    v.innerHTML = S.requests.length ? S.requests.slice().reverse().map(q=>`<div class="req">
+      <div class="h"><b>${REQ[q.type]||q.type}</b><span class="sub">${q.id} · ${hm(q.at)}${q.receipt?` · <a href="#" onclick="openReceipt('${q.receipt}');return false">${q.receipt}</a>`:""}</span>
+      <span class="pill ${q.status==="open"?"s-awaiting_approval":"s-manual"}" style="margin-left:auto">${esc(q.status)}</span></div>
+      <div class="d">${Object.entries(q.details).map(([k,val])=>`<span class="sub">${k.replace(/_/g," ")}:</span> ${esc(val)}`).join(" · ")}</div>
+      ${q.status==="open" && q.type!=="watch"?`<div class="btns"><button class="small" onclick="api('/api/act',{kind:'request_approve',target:'${q.id}'})">Send to owning team</button><button class="small" onclick="api('/api/act',{kind:'request_dismiss',target:'${q.id}'})">Dismiss</button></div>`:""}
+    </div>`).join("") + `<div class="empty">The agent can only propose these. People in the owning team act on them in SAP.</div>` : `<div class="empty">No requests yet.</div>`;
+  } else if(tab==="inbox"){
+    v.innerHTML = S.remittances.length ? `<table><thead><tr><th>Arrived</th><th>Channel</th><th>From</th><th class="num">Lines</th><th class="num">Total</th><th>Trusted</th></tr></thead><tbody>${
+      S.remittances.slice().reverse().map(m=>`<tr class="row" onclick="viewFile('${m.source}')"><td>${hm(m.arrived)}</td><td>${esc(m.channel)}</td><td><div>${esc(m.name||m.sender)}</div><div class="sub">${esc(m.sender)}</div></td><td class="num">${m.lines}</td><td class="num">${m.total?money(m.total):"–"}</td><td>${m.trusted===false?'<span class="pill s-exception">No</span>':'<span class="pill s-posted_agent">Yes</span>'}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No remittances yet. They arrive by EDI, email and portal during the day.</div>`;
+  } else if(tab==="invoices"){
+    v.innerHTML = renderInvoices();
+  } else {
+    v.innerHTML = S.documents.length ? `<table><thead><tr><th>Doc</th><th>Time</th><th>Type</th><th>Receipt</th><th class="num">Amount</th><th>By</th></tr></thead><tbody>${
+      S.documents.slice().reverse().map(x=>`<tr class="row" onclick="openReceipt('${x.receipt}')"><td>${x.doc}</td><td>${hm(x.at)}</td><td><div>${esc(x.type)}</div><div class="sub">${esc(x.lines.join("; "))}</div></td><td>${esc(x.receipt)}</td><td class="num">${money(x.amount)}</td><td>${esc(x.by)}</td></tr>`).join("")}</tbody></table>
+      ${(S.outbound||[]).length ? `<div class="req"><div class="h"><b>Outbound to SAP: enriched lockbox file</b></div><div class="d">The same decisions written as a lockbox file that SAP's standard lockbox program (FLB2) can post, the way third-party cash application tools return results. <a href="#" onclick="viewFile('${S.outbound[0].path}');return false">View ${esc(S.outbound[0].name)}</a></div></div>` : ""}
+      <div class="empty">SAP: ${S.sap.open_invoices} open invoices ($${money(S.sap.open_amount)}), $${money(S.sap.on_account)} on account, ${S.sap.advices} payment advices received.</div>` : `<div class="empty">No SAP postings yet.</div>`;
+  }
+}
+
+const BLART = {RV:"Invoice", DG:"Credit memo", DZ:"Payment on account", RD:"Residual (dispute)"};
+function renderInvoices(){
+  const I = S.invoices, inv = I.open.filter(i=>i.blart!=="DZ");
+  const usd = inv.filter(i=>i.currency==="USD").reduce((a,i)=>a+Number(i.amount),0);
+  const head = `<div class="invsum"><b>${inv.length}</b> open items in SAP <span class="sub">(BSID)</span> · <b>$${money(usd)}</b> USD
+    <span style="margin-left:auto;display:flex;gap:6px">
+    <button class="small ${invView==="open"?"primary":""}" onclick="invView='open';renderView()">Open now</button>
+    <button class="small ${invView==="cleared"?"primary":""}" onclick="invView='cleared';renderView()">Cleared today (${I.cleared.length})</button></span></div>`;
+  if(invView==="cleared"){
+    if(!I.cleared.length) return head + `<div class="empty">Nothing cleared yet. SAP standard and the agent's payment advices clear invoices here.</div>`;
+    return head + `<table><thead><tr><th>Time</th><th>Customer</th><th>Invoice</th><th class="num">Amount</th><th>Clearing doc</th><th>Receipt</th><th>Cleared by</th></tr></thead><tbody>${
+      I.cleared.slice().reverse().map(c=>`<tr class="row" onclick="openReceipt('${c.receipt}')"><td>${c.at.slice(8,10)!==D0()?day(c.at).split(",")[0]+" ":""}${hm(c.at)}</td>
+        <td><div>${esc(c.name)}</div><div class="sub">${c.kunnr}</div></td><td><div>${c.xblnr}</div><div class="sub">${BLART[c.blart]||c.blart} · doc ${c.belnr}</div></td>
+        <td class="num">${money(c.amount)} <span class="sub">${c.currency}</span></td><td>${c.augbl}</td><td>${esc(c.receipt)}</td>
+        <td><span class="pill ${c.by==="SAP standard"?"s-cleared_standard":"s-posted_agent"}">${c.by==="SAP standard"?"SAP standard":c.by==="agent"?"Agent (auto-post)":"You (approved)"}</span></td></tr>`).join("")}</tbody></table>`;
+  }
+  return head + `<table><thead><tr><th>Customer</th><th>Invoice</th><th>Dates</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${
+    I.open.map(i=>{
+      const st = i.on_account_for ? `<span class="pill s-on_account">On account from ${esc(i.on_account_for)}</span>`
+        : i.claimed_by ? `<span class="pill s-awaiting_approval">Proposed for ${esc(i.claimed_by)}</span><div class="sub">awaiting your approval</div>`
+        : i.blart==="RD" ? `<span class="pill s-exception">In dispute</span>` : `<span class="sub">Open</span>`;
+      const ref = i.on_account_for || i.claimed_by;
+      return `<tr class="${ref?"row":""}" ${ref?`onclick="openReceipt('${ref}')"`:""}><td><div>${esc(i.name)}</div><div class="sub">${i.kunnr}</div></td>
+        <td><div>${i.blart==="DZ"?"–":i.xblnr}</div><div class="sub">${BLART[i.blart]||i.blart} · doc ${i.belnr}${i.text?" · "+esc(i.text):""}</div></td>
+        <td><div class="sub">doc ${esc(i.date)}</div>${i.due?`<div class="sub">due ${esc(i.due)}</div>`:""}</td>
+        <td class="num">${money(i.amount)} <span class="sub">${i.currency}</span></td><td>${st}</td></tr>`;}).join("")}</tbody></table>
+    <div class="empty">Read live from the mock SAP. Credit memos and on-account payments show as negative amounts.</div>`;
+}
+
+// ---------------------------------------------------------------- flow of a click
+const IFACE_ACTORS = ["Bank","EDI","Mailbox","Portal"];
+function stepEvents(i){
+  const s = S.steps[i], nx = S.steps[i+1];
+  const evs = S.events.filter(e=>e.seq>=s.from_seq && (!nx || e.seq<nx.from_seq));
+  const reqs = S.requests.slice(s.req_from, nx ? nx.req_from : undefined);
+  return {s, evs, reqs};
+}
+function outcomeOf(text){
+  if(/: auto-posted\./.test(text)) return "Auto-posted";
+  if(/: ready for approval\./.test(text)) return "Awaiting approval";
+  if(/: on account\./.test(text)) return "On account";
+  if(/: needs a person\./.test(text)) return "Needs a person";
+  return "Decided";
+}
+function short(t, n){ t = String(t); return t.length>n ? t.slice(0,n-1)+"…" : t; }
+function openFlow(i){ flowIdx = (i==null ? S.steps.length-1 : i); renderFlow(); $("flow").classList.add("open"); }
+function closeFlow(){ $("flow").classList.remove("open"); flowIdx = null; }
+function renderFlow(){
+  if(flowIdx==null) return;
+  const {s, evs, reqs} = stepEvents(flowIdx);
+  const by = f => evs.filter(f);
+  const fileEv = by(e=>IFACE_ACTORS.includes(e.actor));
+  const dup = fileEv.filter(e=>/duplicate|arrived again/.test(e.text));
+  const std = by(e=>e.actor==="SAP" && (e.kind==="standard"||e.kind==="reconcile"));
+  const rem = by(e=>e.kind==="remittance"), sec = by(e=>e.kind==="security");
+  const dec = by(e=>e.kind==="decision"), post = by(e=>e.kind==="posting"), err = by(e=>e.actor==="SAP"&&e.kind==="error");
+  const ppl = by(e=>e.actor==="You");
+  const outs = {}; dec.forEach(e=>outs[outcomeOf(e.text)]=(outs[outcomeOf(e.text)]||0)+1);
+  const reruns = dec.filter(e=>e.text.includes("(re-run)")).length;
+  const reqCount = {}; reqs.forEach(q=>reqCount[REQ[q.type]||q.type]=(reqCount[REQ[q.type]||q.type]||0)+1);
+  const li = a => a.length ? `<ul>${a.map(x=>`<li>${x}</li>`).join("")}</ul>` : "";
+  const stage = (on, title, what, tag, body, idle, bad) => `<div class="stage ${on?"on":""} ${bad?"bad":""}"><h5>${title}${tag?`<span class="tag">${tag}</span>`:""}</h5><div class="what">${what}</div>${on?body:`<div class="idle">${idle||"Not used on this click"}</div>`}</div>`;
+  const arrow = `<div class="arrow">➜</div>`;
+  const label = s.label.replace(/^[^:]+: /,"");
+
+  const src = stage(fileEv.length>0, "1 · Arrives", "From the bank, EDI, the AR mailbox or a customer portal", "simulated clock",
+    li([`<b>${esc(label)}</b>`, ...[...new Set(fileEv.map(e=>e.actor))].map(a=>`through the <b>${a}</b> interface`)]));
+  const pick = stage(fileEv.length>0, "2 · Interface pick-up", "Moved to <i>processed</i>, checked for duplicates, read", "folders",
+    li(dup.length ? dup.map(e=>`<span style="color:var(--bad)">${esc(short(e.text,110))}</span>`) : ["File moved to the processed folder", "Not a duplicate, so it's read"]));
+  const stdB = stage(std.length>0, "3a · SAP standard rules", "Bank files only: lockbox (FLB2) and bank statement (FF_5) style matching", "mock SAP",
+    li(std.map(e=>esc(short(e.text,140)))), "No bank file on this click");
+  const inbox = stage(rem.length>0, "3b · Remittance inbox", "EDI, email or portal: sender checked, then stored to explain payments", "",
+    li([...rem.map(e=>esc(short(e.text.replace(" Stored in the remittance inbox.",""),120))),
+        ...sec.map(e=>`<span style="color:var(--bad)">${esc(short(e.text,140))}</span>`),
+        ...(rem.length && !sec.length ? ["Sender is registered for this customer: trusted"] : [])]), "No remittance on this click", sec.length>0);
+  const agent = stage(dec.length>0, "4 · Agent decides", "Who paid? What for? Evidence rules and thresholds, no LLM", "rules",
+    li([`${dec.length} receipt${dec.length>1?"s":""} decided${reruns?` (${reruns} re-run because new information arrived)`:""}`,
+        ...dec.slice(0,4).map(e=>`<a href="#" onclick="closeFlow();openReceipt('${e.receipt}');return false">${esc(e.receipt)}</a>: ${outcomeOf(e.text)}`),
+        ...(dec.length>4?[`…and ${dec.length-4} more`]:[])]),
+    rem.length ? "No payment was waiting for this remittance, so there was nothing to decide yet" : "");
+  const out = stage(dec.length>0, "5 · Outcome", "Auto-post · awaiting approval · on account · needs a person", "",
+    li(Object.entries(outs).map(([k,v])=>`<b>${v}</b> ${k.toLowerCase()}`)));
+  const sapB = stage(post.length>0 || err.length>0, "6a · SAP posting", "Payment advice in, SAP clears the invoices with its own checks", "mock SAP",
+    li([...post.slice(0,4).map(e=>esc(short(e.text.replace("Payment advice ","Advice "),110))), ...(post.length>4?[`…and ${post.length-4} more`]:[]),
+        ...err.map(e=>`<span style="color:var(--bad)">${esc(short(e.text,120))}</span>`)]), "Nothing posted from the agent on this click");
+  const pplB = stage(ppl.length>0 || reqs.length>0, "6b · People", "Approvals, and requests the agent can only propose", "",
+    li([...ppl.map(e=>esc(short(e.text,120))), ...Object.entries(reqCount).map(([k,v])=>`${v} new ${k.toLowerCase()}${v>1?"s":""}`)]), "No one needed on this click");
+
+  // the click in plain words
+  const words = [];
+  if(fileEv.length) words.push(`<b>${esc(label)}</b> arrived at ${hm(s.end)}`);
+  else if(ppl.length) words.push(`You: <b>${esc(s.label)}</b>`);
+  if(dup.length) words.push("it was a duplicate, so it was ignored");
+  if(std.length) words.push("SAP's standard rules went first: " + std.map(e=>esc(short(e.text,90))).join("; "));
+  if(rem.length) words.push(sec.length ? "the remittance was <b>not trusted</b>: a security review was opened" : "it was checked and stored in the remittance inbox");
+  if(dec.length) words.push(`the agent decided ${dec.length} receipt${dec.length>1?"s":""}: ` + Object.entries(outs).map(([k,v])=>`${v} ${k.toLowerCase()}`).join(", "));
+  else if(rem.length) words.push("no payment was waiting for it yet, so the agent had nothing to decide");
+  if(post.length) words.push(`SAP posted ${post.length} document${post.length>1?"s":""} from payment advices`);
+  if(reqs.length) words.push(`${reqs.length} request${reqs.length>1?"s":""} for people`);
+  const plain = flowIdx===0 ? "The service started. The interfaces are listening, and the mock SAP holds today's open invoices. Nothing has arrived yet." : (words.join(" → ") + ".");
+
+  $("fTop").innerHTML = `<div class="ttl">Flow of click ${flowIdx} of ${S.steps.length-1}: ${esc(s.label)}<small>${day(s.end)} · ${hm(s.end)} company time · ${evs.length} audit-log line${evs.length===1?"":"s"}</small></div>
+    <span style="margin-left:auto;display:flex;gap:6px"><button class="small" ${flowIdx<=0?"disabled":""} onclick="flowIdx--;renderFlow()">◀ Previous click</button>
+    <button class="small" ${flowIdx>=S.steps.length-1?"disabled":""} onclick="flowIdx++;renderFlow()">Next click ▶</button></span>
+    <button class="x" onclick="closeFlow()">×</button>`;
+  $("fBody").innerHTML = `<div class="plain">${plain}</div>
+    <div class="pipe"><div class="col">${src}</div>${arrow}<div class="col">${pick}</div>${arrow}<div class="col">${stdB}${inbox}</div>${arrow}<div class="col">${agent}</div>${arrow}<div class="col">${out}</div>${arrow}<div class="col">${sapB}${pplB}</div></div>
+    <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);margin:20px 0 4px">Step by step, from the audit log</h4>
+    <ol class="steps">${evs.map(e=>`<li class="${e.receipt?"link":""}" ${e.receipt?`onclick="closeFlow();openReceipt('${e.receipt}')"`:""}><span class="t">${hm(e.at)}</span><span class="actor ${e.actor}">${e.actor}</span><span>${esc(e.text)}</span></li>`).join("")}</ol>`;
+}
+
+function openReceipt(ref){ selected = ref; renderDrawer(ref); $("drawer").classList.add("open"); renderView(); }
+function closeDrawer(){ selected = null; $("drawer").classList.remove("open"); renderView(); }
+
+function renderDrawer(ref){
+  const r = S.receipts.find(x=>x.ref===ref); if(!r) return;
+  const d = r.decision;
+  $("dTop").innerHTML = `<div><div style="font-size:17px;font-weight:600">${money(r.amount)} <span class="sub" style="font-size:13px">${esc(r.channel.toLowerCase().replace("_"," "))}</span></div>
+    <div>${esc(r.payer)} <span class="sub">· ${esc(r.ref)}${r.scenario?` · ${r.scenario}: ${esc(r.scenario_title)}`:" · clean payment"}</span></div>
+    <div style="margin-top:6px"><span class="pill s-${r.status}">${STATUS[r.status]}</span> ${r.customer?`<span class="sub">→ ${esc(r.customer)}</span>`:""}</div></div>
+    <button class="x" onclick="closeDrawer()">×</button>`;
+  let h = "";
+  const act = [];
+  if(r.status==="awaiting_approval") act.push(`<button class="primary" onclick="api('/api/act',{kind:'approve',target:'${r.ref}'})">Approve and post</button>`, `<button onclick="api('/api/act',{kind:'reject',target:'${r.ref}'})">Reject</button>`);
+  if(r.status==="exception") act.push(`<button onclick="api('/api/act',{kind:'handled',target:'${r.ref}'})">Mark as handled by me</button>`);
+  if(act.length) h += `<div style="display:flex;gap:8px;margin-top:14px">${act.join("")}</div>`;
+  if(d){
+    h += `<h4>What the agent decided</h4><div class="expl">${esc(d.explanation)}</div>`;
+    h += `<h4>Confidence</h4><div class="bars">
+      <span>Who paid</span><div class="bar"><i style="width:${d.customer_confidence*100}%"></i><u style="left:97%" title="auto-post needs 0.97"></u></div><b>${d.customer_confidence.toFixed(2)}</b>
+      <span>What for</span><div class="bar"><i style="width:${d.application_confidence*100}%"></i><u style="left:95%" title="auto-post needs 0.95"></u></div><b>${d.application_confidence.toFixed(2)}</b></div>
+      <div class="sub" style="margin-top:4px">Marks show the auto-post thresholds (0.97 who, 0.95 what). Below 0.80 it goes to a person.</div>`;
+    if(d.applications.length) h += `<h4>Invoices</h4><table><thead><tr><th>Customer</th><th>Invoice</th><th class="num">Amount</th><th>How</th></tr></thead><tbody>${d.applications.map(a=>`<tr><td>${a.kunnr}</td><td>${a.xblnr}</td><td class="num">${money(a.amount)}</td><td>${esc(a.type.replace(/_/g," "))}${a.residual?` · residual ${money(Math.abs(a.residual))} (${a.reason_code})`:""}${a.write_off?` · write-off ${a.write_off}`:""}${a.fx_difference?` · FX ${a.fx_difference}`:""}${a.remaining_open?` · ${money(a.remaining_open)} stays open`:""}</td></tr>`).join("")}</tbody></table>`;
+    if(d.follow_ups.length) h += `<h4>Follow-ups</h4><ul style="margin:0;padding-left:18px">${d.follow_ups.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`;
+    if(d.evidence.length) h += `<h4>Evidence: who paid</h4><table><tbody>${d.evidence.map(e=>`<tr><td>${e.customer}</td><td>${esc(e.signal.replace(/_/g," "))}</td><td class="num">${e.weight.toFixed(2)}</td><td>${esc(e.detail)}</td></tr>`).join("")}</tbody></table>`;
+    if(d.remittance) h += `<div class="sub" style="margin-top:8px">Remittance used: <a href="#" onclick="viewFile('${d.remittance}');return false">${esc(d.remittance.split("/").pop())}</a> · ${esc(d.remittance_note)}</div>`;
+  } else if(r.status==="cleared_standard"){
+    h += `<h4>What happened</h4><div class="expl">SAP standard processing cleared this on arrival: the cheque account, the payer name and every invoice on the remittance matched exactly. The agent never needed to look at it.</div>`;
+  }
+  h += `<h4>Journey</h4><div class="journey">
+    <div><span class="t">${hm(r.arrived)}</span>Arrived in ${esc(r.file.includes("_") && /^\d{8}-\d{4}_/.test(r.file) ? r.file.split("_").slice(1).join("_") : r.file)}</div>
+    <div><span class="t">${hm(r.arrived)}</span>SAP standard: ${r.standard==="cleared"?"cleared":esc(r.standard||"skipped (reconciliation item)")}</div>
+    ${r.history.map(x=>`<div><span class="t">${x.at.slice(8,10)!==D0()?day(x.at).split(",")[0]+" ":""}${hm(x.at)}</span>${x.who!=null?`Agent (${esc(x.reason)}): <b>${ACTION[x.action]||x.action}</b>, who ${x.who.toFixed(2)}, what ${x.what.toFixed(2)}`:`You: ${x.action.toLowerCase()}`}</div>`).join("")}
+    ${r.docs.map(doc=>{const x=S.documents.find(y=>y.doc===doc);return x?`<div><span class="t">${hm(x.at)}</span>SAP document ${doc}: ${esc(x.type)} – ${esc(x.lines.join("; "))}</div>`:""}).join("")}
+  </div>`;
+  if(r.lines && r.lines.length) h += `<h4>What the bank sent</h4><pre>${esc(r.lines.join("\n"))}</pre>`;
+  if(d && d.tool_calls.length) h += `<h4>Audit</h4><details><summary>${d.tool_calls.length} tool calls the agent made for this decision</summary><pre>${esc(d.tool_calls.map(c=>`${c.tool}(${Object.entries(c.args).map(([k,v])=>k+"="+v).join(", ")})`).join("\n"))}</pre></details>`;
+  $("dBody").innerHTML = h;
+}
+
+async function viewFile(path){
+  const r = await fetch("/api/file?path="+encodeURIComponent(path));
+  if(!r.ok){ toast("File not found"); return; }
+  const j = await r.json();
+  $("mTitle").textContent = j.name; $("mBody").textContent = j.text; $("modal").classList.add("open");
+}
+function closeModal(){ $("modal").classList.remove("open"); }
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeModal(); closeDrawer(); closeFlow(); } });
+$("modal").onclick = e=>{ if(e.target.id==="modal") closeModal(); };
+
+$("btnNext").onclick = ()=>api("/api/next");
+$("btnFlow").onclick = ()=>openFlow();
+$("flow").onclick = e=>{ if(e.target.id==="flow") closeFlow(); };
+$("btnPlay").onclick = ()=>api("/api/play",{on:!S.playing, seconds:Number($("speed").value)});
+$("speed").onchange = ()=>{ if(S.playing) api("/api/play",{on:true, seconds:Number($("speed").value)}); };
+$("btnGo").onclick = ()=>api("/api/advance",{to:$("goTo").value});
+$("btnReset").onclick = ()=>{ if(confirm("Start the day again? This clears SAP postings, the worklist and the audit log of this simulation.")){ selected=null; closeDrawer(); seenSeq=0; api("/api/reset"); } };
+
+refresh(true); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

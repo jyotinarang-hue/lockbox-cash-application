@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.054.001.08">
+ <BkToCstmrDbtCdtNtfctn>
+  <GrpHdr><MsgId>FLBK-NTF-20261208-0042</MsgId><CreDtTm>2026-12-08T10:14:07</CreDtTm></GrpHdr>
+  <Ntfctn>
+   <Id>NTF-4410098820-0042</Id>
+   <Acct><Id><Othr><Id>4410098820</Id></Othr></Id><Ccy>USD</Ccy></Acct>
+   <Ntry>
+    <Amt Ccy="USD">19400.00</Amt>
+    <CdtDbtInd>CRDT</CdtDbtInd>
+    <Sts><Cd>BOOK</Cd></Sts>
+    <BookgDt><Dt>2026-12-08</Dt></BookgDt>
+    <ValDt><Dt>2026-12-08</Dt></ValDt>
+    <AcctSvcrRef>FED2612080D4471</AcctSvcrRef>
+    <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>DMCT</SubFmlyCd></Fmly></Domn></BkTxCd>
+    <NtryDtls><TxDtls>
+     <Refs><EndToEndId>SWC-PAY-118842</EndToEndId><UETR>8f1c2e4a-6b0d-4c55-9a3e-2d7f61b0c914</UETR></Refs>
+     <Amt Ccy="USD">19400.00</Amt>
+     <RltdPties>
+      <Dbtr><Pty><Nm>SHENANDOAH GRAIN &amp; FEED, LLC</Nm></Pty></Dbtr>
+      <DbtrAcct><Id><Othr><Id>992810077</Id></Othr></Id></DbtrAcct>
+      <UltmtDbtr><Pty><Nm>TRI-COUNTY FARM SUPPLY COOPERATIVE</Nm></Pty></UltmtDbtr>
+     </RltdPties>
+     <RltdAgts><DbtrAgt><FinInstnId><ClrSysMmbId><MmbId>021000021</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt></RltdAgts>
+     <RmtInf><Strd>
+      <RfrdDocInf><Tp><CdOrPrtry><Cd>CINV</Cd></CdOrPrtry></Tp><Nb>90015020</Nb><RltdDt>2026-11-23</RltdDt></RfrdDocInf>
+      <RfrdDocAmt><DuePyblAmt Ccy="USD">19400.00</DuePyblAmt><RmtdAmt Ccy="USD">19400.00</RmtdAmt></RfrdDocAmt>
+     </Strd></RmtInf>
+    </TxDtls></NtryDtls>
+   </Ntry>
+  </Ntfctn>
+ </BkToCstmrDbtCdtNtfctn>
+</Document>

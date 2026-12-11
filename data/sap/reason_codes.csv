@@ -1,0 +1,7 @@
+SAP_RSTGR,DESCRIPTION,X12_ADX_CODES,HANDLING
+101,Damaged / spoiled product,CS;DA,"dispute case (UDM), never auto write-off"
+102,Pricing dispute,PR;01,dispute case (UDM)
+103,Short shipment,SS;19,dispute case (UDM)
+104,Promotional / co-op allowance,AA;AJ,route to trade promotions
+201,Bank charges,,write-off within tolerance group ZBNK
+299,Small difference,,write-off within tolerance group ZSML
